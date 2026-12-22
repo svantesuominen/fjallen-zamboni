@@ -69,11 +69,16 @@ for (const t in TYRES) {
 }
 
 /* ---------- Kaukalo ---------- */
-const W = 1600, H = 900, R = 250;          // kaukalon koko ja kulman säde
+const ARENAS = {                           // kaukalon koko, kulman säde ja ennätyksen avain
+  halli: { w: 1600, h: 900, r: 250, goal: .96, key: 'ennatys' },
+  halko: { w: 1600, h: 720, r: 120, goal: .94, key: 'ennatys-halko' },
+};
+let arena = 'halli', { w: W, h: H, r: R } = ARENAS.halli;
 const FRONT = 52, REAR = 62, INSET = 58;   // törmäyspisteet ja etäisyys laidasta
 const TOOL_X = -86;                       // jäänhoitolaitteen paikka
 const toolW = () => TYRES[pick.tyre].wide; // laitteen puolikas leveys
-const CELL = 16, GW = W / CELL, GH = Math.ceil(H / CELL), GOAL = .96;
+const CELL = 16;
+let GW, GH, GOAL;                         // GOAL = osuus jäästä, jolla kierros on valmis
 const cv = $('rink'), ctx = cv.getContext('2d');
 const layer = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const ice = layer(W, H), marks = layer(W, H), snow = layer(W, H), shade = layer(W, H), bg = layer(1, 1);
@@ -101,6 +106,7 @@ logo.src = 'logo.png';
 function paintIce() {
   const m = marks.getContext('2d'); m.clearRect(0, 0, W, H); paintMarks(m);
   const c = ice.getContext('2d');
+  if (arena === 'halko') { paintHalkoIce(c, W, H); c.drawImage(marks, 0, 0); return; }
   const g = c.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, '#9fcfe6'); g.addColorStop(.5, '#82bcd9'); g.addColorStop(1, '#98cae2');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -115,8 +121,21 @@ function paintIce() {
   c.restore();
 }
 
+/* Käpylä Maanantain logo. Kuvan sisältö mahtuu ympyrään, jonka keskipiste on (124, 136) ja säde 163. */
+function paintLogo(c, fill, edge) {
+  c.save(); c.translate(W / 2, H / 2);
+  c.beginPath(); c.arc(0, 0, 140, 0, TAU); c.fillStyle = fill; c.fill();
+  if (edge) { c.strokeStyle = edge; c.lineWidth = 6; c.stroke(); }
+  if (logo.complete && logo.naturalWidth) {
+    const k = 126 / 163; if (!view.tall) c.rotate(Math.PI / 2);   // ruudulla 90° myötäpäivään
+    c.imageSmoothingQuality = 'high'; c.drawImage(logo, -124 * k, -136 * k, 248 * k, 248 * k);
+  }
+  c.restore();
+}
+
 /* Viivat ja maalaukset omana kerroksenaan: täydet värit jäässä, haaleana lumen läpi */
 function paintMarks(c) {
+  if (arena === 'halko') { paintLogo(c, 'rgba(236,243,248,.72)'); return; }   // luonnonjäällä ei ole viivoja
   const line = (x, w, col) => { c.fillStyle = col; c.fillRect(x - w / 2, 0, w, H); };
   const ring = (x, y, r, col) => { c.strokeStyle = col; c.lineWidth = 6; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); };
   const dot = (x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
@@ -128,12 +147,7 @@ function paintMarks(c) {
     c.beginPath(); c.arc(x, H / 2, 58, dir > 0 ? -Math.PI / 2 : Math.PI / 2, dir > 0 ? Math.PI / 2 : Math.PI * 1.5); c.closePath(); c.fill(); c.stroke();
     for (const y of [235, H - 235]) { ring(x + dir * 180, y, 118, red); dot(x + dir * 180, y, 13, red); dot(s ? W - 640 : 640, y, 11, red); }
   }
-  // Käpylä Maanantain logo keskiympyrässä, pystyssä myös pädin pystyasennossa
-  dot(W / 2, H / 2, 140, '#e6f3f9'); ring(W / 2, H / 2, 140, blue);
-  if (logo.complete && logo.naturalWidth) {
-    c.save(); c.translate(W / 2, H / 2); if (view.tall) c.rotate(-Math.PI / 2);
-    c.imageSmoothingQuality = 'high'; c.drawImage(logo, -128, -128, 256, 256); c.restore();
-  }
+  paintLogo(c, '#e6f3f9', blue);
 }
 
 function paintSnow() {
@@ -167,10 +181,15 @@ const view = { s: 1, ox: 0, oy: 0, tall: false, w: 0, h: 0, d: 1 };
 function resize() {
   const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2);
   const top = $('back').getBoundingClientRect().bottom + 10 || 70, pad = 24;
-  Object.assign(view, { w, h, d, tall: h - top > w });
+  Object.assign(view, { w, h, d, tall: arena === 'halli' && h - top > w });
   const rw = view.tall ? H : W, rh = view.tall ? W : H;
   view.s = Math.min((w - pad * 2) / rw, (h - top - pad * 2) / rh);
   view.ox = (w - rw * view.s) / 2; view.oy = top + (h - top - rh * view.s) / 2;
+  if (arena === 'halko') {                  // tilaa taloille ylhäällä ja laivoille alhaalla
+    const need = HALKO.top + H + HALKO.bottom; view.s = Math.min(w / (W + HALKO.side * 2), (h - top) / need);
+    view.ox = (w - W * view.s) / 2; view.oy = top + HALKO.top * view.s + (h - top - need * view.s) * .42;
+  }
+  $('hint').style.top = Math.round(view.oy + view.s * (view.tall ? W * .76 : H * .22)) + 'px';
   cv.width = bg.width = Math.round(w * d); cv.height = bg.height = Math.round(h * d);
   paintArena();
 }
@@ -184,6 +203,10 @@ function toWorld(px, py) {
 }
 function paintArena() {
   const c = bg.getContext('2d'), d = view.d;
+  if (arena === 'halko') {
+    const { s, ox, oy, w, h } = view; world(c);
+    paintHalko(c, -ox / s, -oy / s, (w - ox) / s, (h - oy) / s, W, H, R); return;
+  }
   c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = '#13293f'; c.fillRect(0, 0, view.w, view.h);
   const hats = ['#f0549b', '#ffd23f', '#3fb7e8', '#fff', '#7ed957', '#e5533d'];
   const first = $('back').getBoundingClientRect().bottom + 12;   // ei katsomoa yläpalkin taakse
@@ -200,6 +223,14 @@ function paintArena() {
 let z, grid, total, cleaned, tool, target = null, pointer = null, running = false, finished = false, melt = 0;
 let bits = [], trail = [], trackDist = 0, clock = 0, driven = 0, last = 0;
 const keys = {};
+
+function setArena(name) {
+  arena = name; ({ w: W, h: H, r: R, goal: GOAL } = ARENAS[name]);
+  GW = Math.ceil(W / CELL); GH = Math.ceil(H / CELL);
+  for (const l of [ice, marks, snow, shade]) { l.width = W; l.height = H; }
+  record = records[name];
+  $('arena').textContent = name === 'halko' ? 'Takaisin halliin' : 'Pipolätkäjäille!';
+}
 
 function newGame() {
   z = { x: 340, y: H - INSET, a: 0, s: 0, vx: 0, vy: 0, wob: 0, kx: 0, ky: 0 };
@@ -218,9 +249,10 @@ function showPct() {
 }
 /* Aikaennätys säilyy tämän selainistunnon ajan */
 let record = null;
-try {
-  const r = JSON.parse(sessionStorage.getItem('ennatys'));
-  if (r && r.time > 0 && TYRES[r.tyre]) record = r;
+const records = {};                        // molemmilla areenoilla on oma ennätys
+for (const a in ARENAS) try {
+  const r = JSON.parse(sessionStorage.getItem(ARENAS[a].key));
+  if (r && r.time > 0 && TYRES[r.tyre]) records[a] = r;
 } catch (e) { /* ei ennätystä */ }
 const longTime = t => { const d = Math.floor(t * 10), m = Math.floor(d / 600); return (m ? m + ' min ' : '') + ((d % 600) / 10).toFixed(1).replace('.', ',') + ' s'; };
 const shortTime = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
@@ -321,7 +353,7 @@ function finish() {
   const cols = ['#f0549b', '#ffd23f', '#3fb7e8', '#7ed957', '#fff', paint.body];
   for (let i = 0; i < 160; i++) bits.push({ x: rnd(0, W), y: rnd(-60, H), vx: rnd(-50, 50), vy: rnd(-50, 50), r: rnd(6, 12), t: -rnd(0, .8), life: rnd(2, 4), c: cols[i % 6], sq: rnd(0, 6) });
   const old = record, best = !old || clock < old.time;
-  if (best) { record = { time: clock, tyre: pick.tyre }; try { sessionStorage.setItem('ennatys', JSON.stringify(record)); } catch (e) { /* ok */ } }
+  if (best) { record = records[arena] = { time: clock, tyre: pick.tyre }; try { sessionStorage.setItem(ARENAS[arena].key, JSON.stringify(record)); } catch (e) { /* ok */ } }
   $('doneTitle').textContent = best ? 'Uusi aikaennätys!' : 'Jää on valmis!';
   $('time').textContent = 'Aika: ' + longTime(clock);
   $('best').textContent = best ? (old ? 'Vanha ennätys: ' + longTime(old.time) : 'Pystytkö parempaan?')
@@ -383,7 +415,8 @@ function draw(now) {
     const x = 230 + i * 380 + Math.sin(now / 1900 + i) * 14 + (z.x - W / 2) * .06, y = H / 2 + (i % 2 ? 170 : -170) + (z.y - H / 2) * .06;
     ctx.save(); ctx.translate(x, y); ctx.scale(1, .42);
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 170);
-    g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(.35, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    const lamp = arena === 'halko' ? '255,222,160' : '255,255,255';
+    g.addColorStop(0, `rgba(${lamp},.5)`); g.addColorStop(.35, `rgba(${lamp},.18)`); g.addColorStop(1, `rgba(${lamp},0)`);
     ctx.fillStyle = g; ctx.fillRect(-170, -170, 340, 340); ctx.restore();
   }
   // juuri levitetty vesi on hetken tummempaa
@@ -407,6 +440,14 @@ function draw(now) {
   for (const b of bits) if (b.sq && b.t > 0) {
     ctx.save(); ctx.globalAlpha = Math.min(1, (b.life - b.t) * 2); ctx.translate(b.x, b.y); ctx.rotate(b.sq + b.t * 4);
     ctx.fillStyle = b.c; ctx.fillRect(-b.r, -b.r / 2, b.r * 2, b.r); ctx.restore();
+  }
+  if (arena === 'halko') {                  // hiljainen lumisade
+    ctx.setTransform(view.d, 0, 0, view.d, 0, 0); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath();
+    for (let i = 0; i < 80; i++) {
+      const r = 1 + i % 3 * .7, x = (i * 97.3 + Math.sin(now / 1700 + i) * 16 + now * .006) % view.w, y = (i * 61.7 + now * (.018 + i % 5 * .006)) % view.h;
+      ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU);
+    }
+    ctx.fill();
   }
 }
 function dotBit(b) { ctx.globalAlpha = 1 - b.t / b.life; ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
@@ -496,8 +537,9 @@ $('go').onclick = () => {
 };
 $('back').onclick = $('change').onclick = garage;
 $('again').onclick = newGame;
+$('arena').onclick = () => { setArena(arena === 'halli' ? 'halko' : 'halli'); resize(); newGame(); };
 $('sound').onclick = () => {
   Sound.on = !Sound.on; $('sound').setAttribute('aria-pressed', Sound.on); $('sound').textContent = Sound.on ? 'Ääni: päällä' : 'Ääni: pois';
   if (Sound.on) Sound.start();
 };
-applyPick();
+applyPick(); setArena('halli');
