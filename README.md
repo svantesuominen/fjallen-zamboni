@@ -14,4 +14,4 @@ Aikaennätys säilyy selainistunnon ajan (`sessionStorage`).
 
 Ei asennusta eikä riippuvuuksia. Tietokoneella voi ajaa myös nuolinäppäimillä.
 
-Asennusohjeen saa auki suoraan lisäämällä osoitteen perään `#asenna`. Kun muutat tiedostoja, kasvata versionumeroa (`v=5`) tiedostoissa `index.html` ja `sw.js`.
+Asennusohjeen saa auki suoraan lisäämällä osoitteen perään `#asenna`. Kun muutat tiedostoja, kasvata versionumeroa (`v=6`) tiedostoissa `index.html` ja `sw.js`.

@@ -402,7 +402,7 @@ function drawZamboni(c) {
   box(-12, -42, 96, 84, 8, '#f6f5f0'); box(-12, -33, 96, 66, 6, paint.light); box(-18, -44, 10, 88, 3, paint.dark);
   c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = '900 19px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif';
-  c.fillStyle = paint.dark; c.save(); c.translate(38, 0); c.fillText('FJALLEN', 0, 1); c.restore();
+  c.fillStyle = paint.dark; c.save(); c.translate(38, 0); c.fillText('FJALLE', 0, 1); c.restore();
   // kuski
   box(-64, -17, 14, 34, 6, '#26313a');
   c.strokeStyle = '#26313a'; c.lineWidth = 4; c.beginPath(); c.arc(-24, 0, 10, 0, TAU); c.stroke();

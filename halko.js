@@ -213,7 +213,7 @@ function paintHalko(c, X0, Y0, X1, Y1, W, H, R) {
     o.masts.forEach((q, i) => { const x = q * L, [tx, ty] = tips[i]; poly([[x - 6, y0], [x + 6, y0], [tx + 2, ty], [tx - 2, ty]], o.mast); line(x - 3, y0 + 4, tx - 1, ty, 'rgba(255,255,255,.45)', 1.6); disc(x, y0, 7, o.mast); const t = .62, sx = x + (tx - x) * t, sy = y0 + lean * t; line(sx - 15, sy, sx + 15, sy, o.mast, 3); disc(tx, ty, 3, o.tip); });
     c.restore();
     if (o.name) {
-      const [nx, nw] = o.name.at; c.save(); c.translate(o.x, o.y); if (o.rot) c.rotate(o.rot); c.translate(nx, 8);
+      const [nx, nw] = o.name.at; c.save(); c.translate(o.x, o.y); if (o.rot) c.rotate(o.rot); c.translate(nx + nw, 35); c.rotate(Math.PI);   // kyljessä: tekstin yläreuna kantta kohti
       c.fillStyle = o.name.bg; rr(c, 0, 0, nw, 27, 7); c.fill(); c.strokeStyle = o.name.edge; c.lineWidth = 2; c.stroke();
       c.fillStyle = o.name.ink; c.font = '700 21px Georgia, "Times New Roman", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.name.text, nw / 2, 14.5, nw - 14); c.restore(); c.textBaseline = 'alphabetic';
     }
