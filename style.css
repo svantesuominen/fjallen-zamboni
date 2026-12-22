@@ -57,7 +57,9 @@ legend{font-weight:800;font-size:18px;margin-bottom:8px;padding:0}
 .bar{flex:1;height:22px;border-radius:11px;background:#294761;overflow:hidden}
 .bar i{display:block;height:100%;width:100%;background:var(--body);border-radius:11px;transform:translateX(-100%);transition:transform .2s}
 output{color:#fff;font-weight:800;font-size:22px;min-width:3.4em;font-variant-numeric:tabular-nums}
-#hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:16px 26px;width:max-content;max-width:86vw;text-align:center;
+.times{color:#fff;display:grid;text-align:right;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.times b{font-size:22px}.times span{font-size:14px}
+#hint{position:absolute;left:50%;top:25%;transform:translate(-50%,-50%);margin:0;padding:16px 26px;width:max-content;max-width:86vw;text-align:center;
  background:var(--ink);color:#fff;border-radius:20px;font-weight:700;font-size:20px;pointer-events:none;transition:opacity .4s}
 #hint.off{opacity:0}
 #done{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center}
@@ -66,5 +68,5 @@ output{color:#fff;font-weight:800;font-size:22px;min-width:3.4em;font-variant-nu
 .card p{margin:0;font-size:20px}
 .card button:last-child{background:#e3eff5}
 @keyframes pop{from{transform:scale(.8);opacity:0}}
-@media(max-width:600px){.hud{gap:8px}.hud button{padding:0 12px;font-size:14px}output{font-size:17px}}
+@media(max-width:600px){.hud{gap:8px}.hud button{padding:0 12px;font-size:14px}output{font-size:17px}.times b{font-size:17px}.times span{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.leaving #side{animation-duration:.01s}.card{animation:none}}

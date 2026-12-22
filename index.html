@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -81,6 +81,7 @@
   <header class="hud">
     <button id="back">Talliin</button>
     <div class="meter"><div class="bar"><i id="fill"></i></div><output id="pct">0 %</output></div>
+    <div class="times"><b id="clock">0:00</b><span id="record"></span></div>
     <button id="sound" aria-pressed="true">Ääni: päällä</button>
   </header>
   <p id="hint">Vedä sormella jäällä. Zamboni ajaa sormen perässä.</p>
@@ -88,11 +89,12 @@
     <div class="card" role="dialog" aria-labelledby="doneTitle">
       <h2 id="doneTitle">Jää on valmis!</h2>
       <p id="time"></p>
+      <p id="best"></p>
       <button id="again" class="primary">Lisää lunta!</button>
       <button id="change">Vaihda zambonia</button>
     </div>
   </div>
 </main>
-<script src="game.js"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>

@@ -5,12 +5,13 @@ const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd =
 /* ---------- Valinnat ---------- */
 const COLORS = [['Pinkki', '#f0549b'], ['Sininen', '#2f86cf'], ['Turkoosi', '#27b5b5'], ['Punainen', '#d8343b'],
   ['Keltainen', '#f4c020'], ['Vihreä', '#4aa64e'], ['Violetti', '#8257c8'], ['Musta', '#3a424c']];
-// speed = huippunopeus, turn = kääntyvyys, grip = pito (pieni = luistaa)
+// speed = huippunopeus, turn = kääntyvyys, grip = pito (pieni = luistaa), acc = kiihtyvyys,
+// brake = jarrut (pieni = liukuu pitkälle), wide = putsausleveys, bounce = kimmoisuus laidasta
 const TYRES = {
-  nasta:  { name: 'Nastat',    info: 'Kääntyy tarkasti',  speed: 400, turn: 4.2, grip: 30 },
-  maasto: { name: 'Maasturit', info: 'Kulkee lujaa',      speed: 520, turn: 3.5, grip: 14 },
-  kesa:   { name: 'Kesärenkaat', info: 'Luistaa mutkissa', speed: 430, turn: 3.7, grip: 2.4 },
-  donitsi:{ name: 'Donitsit',  info: 'Pomppii',           speed: 370, turn: 3.8, grip: 12 },
+  nasta:  { name: 'Nastat',    info: 'Tarkat käännökset', speed: 380, turn: 5.6, grip: 40,  acc: 8,   brake: 14,  wide: 63, bounce: 0 },
+  maasto: { name: 'Maasturit', info: 'Putsaa leveältä',   speed: 440, turn: 2.6, grip: 14,  acc: 2.2, brake: 4.5, wide: 84, bounce: 0 },
+  kesa:   { name: 'Kesärenkaat', info: 'Nopeat ja liukkaat', speed: 620, turn: 3.8, grip: 1.5, acc: 2.6, brake: 1.7, wide: 63, bounce: 0 },
+  donitsi:{ name: 'Donitsit',  info: 'Kimpoaa laidasta',  speed: 430, turn: 4.2, grip: 9,   acc: 4,   brake: 6,   wide: 63, bounce: 1.5 },
 };
 const pick = { color: 0, tyre: 'nasta' };
 try {
@@ -70,11 +71,12 @@ for (const t in TYRES) {
 /* ---------- Kaukalo ---------- */
 const W = 1600, H = 900, R = 250;          // kaukalon koko ja kulman säde
 const FRONT = 52, REAR = 62, INSET = 58;   // törmäyspisteet ja etäisyys laidasta
-const TOOL_X = -86, TOOL_W = 63;           // jäänhoitolaitteen paikka ja puolikas leveys
+const TOOL_X = -86;                       // jäänhoitolaitteen paikka
+const toolW = () => TYRES[pick.tyre].wide; // laitteen puolikas leveys
 const CELL = 16, GW = W / CELL, GH = Math.ceil(H / CELL), GOAL = .96;
 const cv = $('rink'), ctx = cv.getContext('2d');
 const layer = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const ice = layer(W, H), snow = layer(W, H), shade = layer(W, H), bg = layer(1, 1);
+const ice = layer(W, H), marks = layer(W, H), snow = layer(W, H), shade = layer(W, H), bg = layer(1, 1);
 const sx = snow.getContext('2d'), dx = shade.getContext('2d');
 
 function rr(c, x, y, w, h, r) {
@@ -92,11 +94,29 @@ function inside(p, m) {
   return { x: clamp(p.x, m, W - m), y: clamp(p.y, m, H - m) };
 }
 
+const logo = new Image();
+logo.onload = () => { if (!running) paintIce(); };
+logo.src = 'logo.png';
+
 function paintIce() {
+  const m = marks.getContext('2d'); m.clearRect(0, 0, W, H); paintMarks(m);
   const c = ice.getContext('2d');
   const g = c.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, '#9fcfe6'); g.addColorStop(.5, '#82bcd9'); g.addColorStop(1, '#98cae2');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.drawImage(marks, 0, 0);
+  // märän jään kiilto
+  c.save(); c.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 9; i++) {
+    const x = 130 + i * 170, l = c.createLinearGradient(x, 0, x + 90, 0);
+    l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(.5, 'rgba(255,255,255,.2)'); l.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = l; c.setTransform(1, 0, -.35, 1, 150, 0); c.fillRect(x, 0, 90, H);
+  }
+  c.restore();
+}
+
+/* Viivat ja maalaukset omana kerroksenaan: täydet värit jäässä, haaleana lumen läpi */
+function paintMarks(c) {
   const line = (x, w, col) => { c.fillStyle = col; c.fillRect(x - w / 2, 0, w, H); };
   const ring = (x, y, r, col) => { c.strokeStyle = col; c.lineWidth = 6; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); };
   const dot = (x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
@@ -108,24 +128,12 @@ function paintIce() {
     c.beginPath(); c.arc(x, H / 2, 58, dir > 0 ? -Math.PI / 2 : Math.PI / 2, dir > 0 ? Math.PI / 2 : Math.PI * 1.5); c.closePath(); c.fill(); c.stroke();
     for (const y of [235, H - 235]) { ring(x + dir * 180, y, 118, red); dot(x + dir * 180, y, 13, red); dot(s ? W - 640 : 640, y, 11, red); }
   }
-  // Keskiympyrän tunturilogo paljastuu lumen alta
-  dot(W / 2, H / 2, 128, '#e6f3f9'); ring(W / 2, H / 2, 128, blue);
-  c.save(); c.beginPath(); c.arc(W / 2, H / 2, 122, 0, TAU); c.clip();
-  c.translate(W / 2, H / 2);
-  const tri = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); };
-  tri([[-130, 34], [-46, -62], [30, 34]], '#f68fbd'); tri([[-50, 34], [36, -88], [130, 34]], '#f0549b');
-  tri([[36, -88], [9, -50], [24, -56], [38, -44], [52, -56], [63, -52]], '#fff');
-  tri([[-46, -62], [-66, -39], [-50, -44], [-38, -36], [-28, -39]], '#fff');
-  c.fillStyle = '#13293f'; c.textAlign = 'center'; c.font = '900 42px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif'; c.fillText('FJALLEN', 0, 78);
-  c.restore();
-  // märän jään kiilto
-  c.save(); c.globalCompositeOperation = 'screen';
-  for (let i = 0; i < 9; i++) {
-    const x = 130 + i * 170, l = c.createLinearGradient(x, 0, x + 90, 0);
-    l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(.5, 'rgba(255,255,255,.2)'); l.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = l; c.setTransform(1, 0, -.35, 1, 150, 0); c.fillRect(x, 0, 90, H);
+  // Käpylä Maanantain logo keskiympyrässä, pystyssä myös pädin pystyasennossa
+  dot(W / 2, H / 2, 140, '#e6f3f9'); ring(W / 2, H / 2, 140, blue);
+  if (logo.complete && logo.naturalWidth) {
+    c.save(); c.translate(W / 2, H / 2); if (view.tall) c.rotate(-Math.PI / 2);
+    c.imageSmoothingQuality = 'high'; c.drawImage(logo, -128, -128, 256, 256); c.restore();
   }
-  c.restore();
 }
 
 function paintSnow() {
@@ -139,6 +147,7 @@ function paintSnow() {
       sx.fillStyle = g; sx.fillRect(x + ox - r, y + ox - r, r * 2, r * 2);
     }
   }
+  sx.globalAlpha = .24; sx.drawImage(marks, 0, 0); sx.globalAlpha = 1;   // viivat kuultavat lumen läpi
   sx.lineCap = 'round';
   for (let i = 0; i < 110; i++) {            // luistimen jälkiä
     const x = rnd(0, W), y = rnd(0, H), a = rnd(0, TAU), l = rnd(60, 220), b = a + rnd(-1, 1);
@@ -193,19 +202,32 @@ let bits = [], trail = [], trackDist = 0, clock = 0, driven = 0, last = 0;
 const keys = {};
 
 function newGame() {
-  z = { x: 340, y: H - INSET, a: 0, s: 0, vx: 0, vy: 0, wob: 0 };
+  z = { x: 340, y: H - INSET, a: 0, s: 0, vx: 0, vy: 0, wob: 0, kx: 0, ky: 0 };
   grid = new Uint8Array(GW * GH); total = cleaned = 0;
   for (let i = 0; i < grid.length; i++) {
     const p = { x: (i % GW + .5) * CELL, y: (Math.floor(i / GW) + .5) * CELL }, q = inside(p, 14);
     if (Math.abs(q.x - p.x) < .01 && Math.abs(q.y - p.y) < .01) { grid[i] = 1; total++; }
   }
   bits = []; trail = []; tool = null; target = pointer = null; clock = driven = melt = trackDist = 0; finished = false;
-  paintSnow(); showPct();
+  paintIce(); paintSnow(); showPct(); showClock();
   $('done').hidden = true; $('hint').classList.remove('off');
 }
 function showPct() {
   const p = finished ? 1 : Math.min(cleaned / total / GOAL, .99);
   $('fill').style.transform = `translateX(${(p - 1) * 100}%)`; $('pct').textContent = Math.floor(p * 100) + ' %';
+}
+/* Aikaennätys säilyy tämän selainistunnon ajan */
+let record = null;
+try {
+  const r = JSON.parse(sessionStorage.getItem('ennatys'));
+  if (r && r.time > 0 && TYRES[r.tyre]) record = r;
+} catch (e) { /* ei ennätystä */ }
+const longTime = t => { const d = Math.floor(t * 10), m = Math.floor(d / 600); return (m ? m + ' min ' : '') + ((d % 600) / 10).toFixed(1).replace('.', ',') + ' s'; };
+const shortTime = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+function showClock() {
+  const a = shortTime(clock), b = record ? 'Ennätys ' + shortTime(record.time) : '';
+  if ($('clock').textContent !== a) $('clock').textContent = a;
+  if ($('record').textContent !== b) $('record').textContent = b;
 }
 const at = (fx, fy) => ({ x: z.x + Math.cos(z.a) * fx - Math.sin(z.a) * fy, y: z.y + Math.sin(z.a) * fx + Math.cos(z.a) * fy });
 
@@ -223,23 +245,33 @@ function step(dt) {
       z.a += clamp(diff * 6, -t.turn, t.turn) * (.3 + .7 * Math.min(1, z.s / 220)) * dt;
     }
   }
-  z.s += (want - z.s) * (1 - Math.exp(-(want > z.s ? 4 : 7) * dt));
+  z.s += (want - z.s) * (1 - Math.exp(-(want > z.s ? t.acc : t.brake) * dt));
   if (z.s < 1) z.s = 0;
   const g = 1 - Math.exp(-t.grip * dt);
   z.vx += (Math.cos(z.a) * z.s - z.vx) * g; z.vy += (Math.sin(z.a) * z.s - z.vy) * g;
   const ox = z.x, oy = z.y;
-  z.x += z.vx * dt; z.y += z.vy * dt;
-  const f0 = at(FRONT, 0), r0 = at(-REAR, 0), f = inside(f0, INSET), r = inside(r0, INSET);
+  z.x += (z.vx + z.kx) * dt; z.y += (z.vy + z.ky) * dt;
+  z.kx *= Math.exp(-4 * dt); z.ky *= Math.exp(-4 * dt);
+  const inset = Math.max(INSET, t.wide - 5);
+  const f0 = at(FRONT, 0), r0 = at(-REAR, 0), f = inside(f0, inset), r = inside(r0, inset);
   if (f !== f0 || r !== r0) {               // laita ohjaa zambonin suuntaisekseen
     z.a = Math.atan2(f.y - r.y, f.x - r.x);
     const k = REAR / (FRONT + REAR);
     z.x = r.x + (f.x - r.x) * k; z.y = r.y + (f.y - r.y) * k;
+    if (t.bounce) {                         // donitsit kimpoavat, kun laitaan osuu vauhdilla
+      const p = f !== f0 ? [f.x - f0.x, f.y - f0.y] : [r.x - r0.x, r.y - r0.y], d = Math.hypot(p[0], p[1]) || 1;
+      const nx = p[0] / d, ny = p[1] / d, hit = -(z.vx * nx + z.vy * ny);
+      if (hit > 110) {
+        z.kx = nx * hit * t.bounce; z.ky = ny * hit * t.bounce; z.vx += nx * hit; z.vy += ny * hit; z.s *= .4; Sound.boing();
+        for (let i = 0; i < 10; i++) bits.push({ x: f0.x, y: f0.y, vx: z.kx * .4 + rnd(-160, 160), vy: z.ky * .4 + rnd(-160, 160), r: rnd(4, 8), t: 0, life: .7, c: ['#ff8fc2', '#ffd23f', '#3fb7e8', '#7ed957'][i % 4] });
+      }
+    }
   }
   const moved = Math.hypot(z.x - ox, z.y - oy);
   if (dt > 0 && moved < z.s * dt * .5) { z.vx = (z.x - ox) / dt; z.vy = (z.y - oy) / dt; }
   driven += moved; z.wob += moved * .06;
   if (driven > 260) $('hint').classList.add('off');
-  if (driven > 0 && !finished) clock += dt;
+  if (driven > 0 && !finished) { clock += dt; showClock(); }
   if (moved > .01) { tracks(moved); clean(); }
 }
 
@@ -258,7 +290,7 @@ function tracks(moved) {
 }
 
 function clean() {
-  const l = at(TOOL_X, -TOOL_W), r = at(TOOL_X, TOOL_W);
+  const l = at(TOOL_X, -toolW()), r = at(TOOL_X, toolW());
   if (tool) {
     sx.globalCompositeOperation = 'destination-out';
     for (const c of [sx, dx]) {
@@ -276,7 +308,7 @@ function clean() {
   if (fresh) {
     showPct();
     for (const e of [-1, 1]) if (bits.length < 90) {
-      const p = at(TOOL_X + 26, e * TOOL_W);
+      const p = at(TOOL_X + 26, e * toolW());
       bits.push({ x: p.x, y: p.y, vx: -Math.sin(z.a) * e * rnd(20, 110) + z.vx * .3, vy: Math.cos(z.a) * e * rnd(20, 110) + z.vy * .3, r: rnd(3, 8), t: 0, life: .5, c: '#fff' });
     }
     if (!finished && cleaned / total >= GOAL) finish();
@@ -288,8 +320,13 @@ function finish() {
   finished = true; showPct(); Sound.win();
   const cols = ['#f0549b', '#ffd23f', '#3fb7e8', '#7ed957', '#fff', paint.body];
   for (let i = 0; i < 160; i++) bits.push({ x: rnd(0, W), y: rnd(-60, H), vx: rnd(-50, 50), vy: rnd(-50, 50), r: rnd(6, 12), t: -rnd(0, .8), life: rnd(2, 4), c: cols[i % 6], sq: rnd(0, 6) });
-  const s = Math.round(clock), m = Math.floor(s / 60);
-  $('time').textContent = 'Aika: ' + (m ? m + ' min ' : '') + s % 60 + ' s';
+  const old = record, best = !old || clock < old.time;
+  if (best) { record = { time: clock, tyre: pick.tyre }; try { sessionStorage.setItem('ennatys', JSON.stringify(record)); } catch (e) { /* ok */ } }
+  $('doneTitle').textContent = best ? 'Uusi aikaennätys!' : 'Jää on valmis!';
+  $('time').textContent = 'Aika: ' + longTime(clock);
+  $('best').textContent = best ? (old ? 'Vanha ennätys: ' + longTime(old.time) : 'Pystytkö parempaan?')
+    : `Ennätys: ${longTime(old.time)}, ${TYRES[old.tyre].name}`;
+  showClock();
   const run = z; setTimeout(() => { if (running && finished && z === run) $('done').hidden = false; }, 1500);
 }
 
@@ -297,7 +334,7 @@ function finish() {
 function drawZamboni(c) {
   const box = (x, y, w, h, r, col) => { c.fillStyle = col; rr(c, x, y, w, h, r); c.fill(); };
   c.save(); c.translate(z.x, z.y); c.rotate(z.a);
-  if (pick.tyre === 'donitsi') { const b = 1 + Math.abs(Math.sin(z.wob)) * .035; c.scale(b, b); c.rotate(Math.sin(z.wob) * .02); }
+  if (pick.tyre === 'donitsi') { const b = 1 + Math.abs(Math.sin(z.wob)) * .08; c.scale(b, b); c.rotate(Math.sin(z.wob) * .05); }
   box(-96, -56, 196, 126, 20, 'rgba(14,44,68,.28)');
   // renkaat
   for (const x of [26, -58]) for (const y of [-58, 40]) {
@@ -313,8 +350,9 @@ function drawZamboni(c) {
     if (pick.tyre === 'kesa') { c.fillStyle = '#5b6872'; c.fillRect(x + 2, y + 5, 40, 2); c.fillRect(x + 2, y + 11, 40, 2); }
   }
   // jäänhoitolaite
-  box(-102, -60, 10, 120, 3, '#5f7f92'); box(-96, -64, 36, 128, 5, '#aab4b9'); box(-90, -56, 20, 112, 3, '#d5dbdd');
-  c.fillStyle = '#7d8a91'; c.fillRect(-96, -64, 36, 6); c.fillRect(-96, 58, 36, 6);
+  const w = toolW() + 1;
+  box(-102, 4 - w, 10, w * 2 - 8, 3, '#5f7f92'); box(-96, -w, 36, w * 2, 5, '#aab4b9'); box(-90, 8 - w, 20, w * 2 - 16, 3, '#d5dbdd');
+  c.fillStyle = '#7d8a91'; c.fillRect(-96, -w, 36, 6); c.fillRect(-96, w - 6, 36, 6);
   // runko
   box(-66, -46, 158, 92, 9, paint.dark); box(-64, -44, 154, 88, 8, paint.body);
   box(-62, -30, 42, 60, 6, '#4d585f');
@@ -350,7 +388,7 @@ function draw(now) {
   }
   // juuri levitetty vesi on hetken tummempaa
   while (trail.length && clock - trail[0].t > 2.4) trail.shift();
-  ctx.strokeStyle = 'rgba(30,104,150,.13)'; ctx.lineWidth = TOOL_W * 2 - 4; ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+  ctx.strokeStyle = 'rgba(30,104,150,.13)'; ctx.lineWidth = toolW() * 2 - 4; ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
   for (const age of [2.4, 1.5, .7]) {
     ctx.beginPath(); let on = false;
     for (const p of trail) if (clock - p.t < age) { on ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); on = true; }
@@ -410,6 +448,13 @@ const Sound = {
     this.motor.frequency.setTargetAtTime(42 + v * 50, t, .12);
     this.mg.gain.setTargetAtTime(live ? .07 + v * .06 : 0, t, .1); this.wg.gain.setTargetAtTime(live ? v * .035 : 0, t, .1);
   },
+  boing() {
+    if (!this.ac || !this.on) return;
+    const t = this.ac.currentTime, o = this.ac.createOscillator(), g = this.ac.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(420, t + .18);
+    g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.001, t + .3);
+    o.connect(g); g.connect(this.ac.destination); o.start(t); o.stop(t + .3);
+  },
   win() {
     if (!this.ac || !this.on) return;
     [523, 659, 784, 1047].forEach((f, i) => {
@@ -455,4 +500,4 @@ $('sound').onclick = () => {
   Sound.on = !Sound.on; $('sound').setAttribute('aria-pressed', Sound.on); $('sound').textContent = Sound.on ? 'Ääni: päällä' : 'Ääni: pois';
   if (Sound.on) Sound.start();
 };
-applyPick(); paintIce();
+applyPick();
