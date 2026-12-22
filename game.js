@@ -242,6 +242,7 @@ function setArena(name) {
 }
 
 function newGame() {
+  party = 0; Sound.hush();
   z = { x: 340, y: H - INSET, a: 0, s: 0, vx: 0, vy: 0, wob: 0, kx: 0, ky: 0, steer: 0 };
   grid = new Uint8Array(GW * GH); total = cleaned = 0;
   for (let i = 0; i < grid.length; i++) {
@@ -365,18 +366,37 @@ function clean() {
   const m = at(TOOL_X, 0); trail.push({ x: m.x, y: m.y, t: clock });
 }
 
+/* Ennätysjuhla: konfettitykit ruudun alakulmista ja sade ylhäältä. Suunnat lasketaan ruudun mukaan,
+   koska halli on pädin pystyasennossa käännettynä. */
+const CONFETTI = ['#f0549b', '#ffd23f', '#3fb7e8', '#7ed957', '#ffffff', '#ff7a3d', '#8257c8'];
+let party = 0;
+function confetti(px, py, vx, vy, g, life) {
+  const a = toWorld(px, py), b = toWorld(px + vx, py + vy), c = toWorld(px, py + g);
+  bits.push({ x: a.x, y: a.y, vx: b.x - a.x, vy: b.y - a.y, gx: c.x - a.x, gy: c.y - a.y, r: rnd(5, 10) / view.s, t: .001, life, c: CONFETTI[Math.floor(rnd(0, CONFETTI.length))], sq: rnd(.1, 6) });
+}
+function celebrate(dt) {
+  const before = party; party = Math.max(0, party - dt);
+  const { w, h } = view;
+  for (const shot of [6.95, 5.9, 4.8, 3.5]) if (before > shot && party <= shot) {
+    for (let i = 0; i < 70; i++) for (const side of [0, 1])
+      confetti(side ? w : 0, h, (side ? -1 : 1) * rnd(.08, .75) * w, -rnd(.7, 1.6) * h, h * .95, rnd(2, 3.2));
+  }
+  for (let n = dt * 110 + Math.random(); n >= 1; n--) confetti(rnd(0, w), -20, rnd(-40, 40), rnd(.16, .34) * h, h * .03, rnd(3, 4.5));
+}
+
 function finish() {
-  finished = true; showPct(); Sound.win();
+  finished = true; showPct();
   const cols = ['#f0549b', '#ffd23f', '#3fb7e8', '#7ed957', '#fff', paint.body];
   for (let i = 0; i < 160; i++) bits.push({ x: rnd(0, W), y: rnd(-60, H), vx: rnd(-50, 50), vy: rnd(-50, 50), r: rnd(6, 12), t: -rnd(0, .8), life: rnd(2, 4), c: cols[i % 6], sq: rnd(0, 6) });
   const old = record, best = !old || clock < old.time;
+  if (best) { Sound.fanfare(); party = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 7; } else Sound.win();
   if (best) { record = records[arena] = { time: clock, tyre: pick.tyre }; try { sessionStorage.setItem(ARENAS[arena].key, JSON.stringify(record)); } catch (e) { /* ok */ } }
   $('doneTitle').textContent = best ? 'Uusi aikaennätys!' : 'Jää on valmis!';
   $('time').textContent = 'Aika: ' + longTime(clock);
   $('best').textContent = best ? (old ? 'Vanha ennätys: ' + longTime(old.time) : 'Pystytkö parempaan?')
     : `Ennätys: ${longTime(old.time)}, ${TYRES[old.tyre].name}`;
   showClock();
-  const run = z; setTimeout(() => { if (running && finished && z === run) $('done').hidden = false; }, 1500);
+  const run = z; setTimeout(() => { if (running && finished && z === run) $('done').hidden = false; }, best ? 2300 : 1500);
 }
 
 /* ---------- Piirto ---------- */
@@ -456,6 +476,7 @@ function draw(now) {
   drawZamboni(ctx);
   for (const b of bits) if (b.sq && b.t > 0) {
     ctx.save(); ctx.globalAlpha = Math.min(1, (b.life - b.t) * 2); ctx.translate(b.x, b.y); ctx.rotate(b.sq + b.t * 4);
+    ctx.scale(1, Math.abs(Math.cos(b.sq * 3 + b.t * 6)) * .8 + .2);   // paperi pyörii ilmassa
     ctx.fillStyle = b.c; ctx.fillRect(-b.r, -b.r / 2, b.r * 2, b.r); ctx.restore();
   }
   if (arena === 'halko') {                  // hiljainen lumisade
@@ -474,8 +495,9 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, .05); last = now;
   if (dt > 0) {
     step(dt / 2); step(dt / 2);
-    for (const b of bits) { b.t += dt; if (b.t > 0) { b.x += b.vx * dt; b.y += b.vy * dt; } }
+    for (const b of bits) { b.t += dt; if (b.t > 0) { if (b.gx !== undefined) { b.vx += b.gx * dt; b.vy += b.gy * dt; } b.x += b.vx * dt; b.y += b.vy * dt; } }
     bits = bits.filter(b => b.t < b.life);
+    if (party > 0) celebrate(dt);
     if (finished) melt = Math.min(1, melt + dt / 1.2);
   }
   draw(now); Sound.drive(z.s / 520);
@@ -493,7 +515,7 @@ const Sound = {
       const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
       this.mg = a.createGain(); this.mg.gain.value = 0;
       this.motor.connect(lp); lp.connect(this.mg); this.mg.connect(a.destination); this.motor.start();
-      const buf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), ch = buf.getChannelData(0);
+      const buf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), ch = buf.getChannelData(0); this.noise = buf;
       for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
       const n = a.createBufferSource(); n.buffer = buf; n.loop = true;
       const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = .5;
@@ -512,6 +534,40 @@ const Sound = {
     o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(420, t + .18);
     g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.001, t + .3);
     o.connect(g); g.connect(this.ac.destination); o.start(t); o.stop(t + .3);
+  },
+  /* Isot fanfaarit: torvisoinnut, patarummut ja symbaalit */
+  fanfare() {
+    if (!this.ac || !this.on) return;
+    this.hush();
+    const a = this.ac, T = a.currentTime + .05, out = this.party = a.createGain(), comp = a.createDynamicsCompressor();
+    out.gain.value = .55; out.connect(comp); comp.connect(a.destination);
+    const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+    const horn = (m, t, d, v) => {
+      const lp = a.createBiquadFilter(), g = a.createGain(); lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(500, T + t); lp.frequency.linearRampToValueAtTime(3200, T + t + .06); lp.frequency.linearRampToValueAtTime(1500, T + t + d);
+      g.gain.setValueAtTime(.0001, T + t); g.gain.linearRampToValueAtTime(v, T + t + .03); g.gain.setValueAtTime(v * .8, T + t + d * .7); g.gain.linearRampToValueAtTime(.0001, T + t + d);
+      lp.connect(g); g.connect(out);
+      for (const c of [-7, 6]) { const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = c; o.connect(lp); o.start(T + t); o.stop(T + t + d + .05); }
+    };
+    const drum = (t, v) => {
+      const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(130, T + t); o.frequency.exponentialRampToValueAtTime(58, T + t + .18);
+      g.gain.setValueAtTime(v, T + t); g.gain.exponentialRampToValueAtTime(.001, T + t + .5); o.connect(g); g.connect(out); o.start(T + t); o.stop(T + t + .55);
+    };
+    const cymbal = (t, d) => {
+      const n = a.createBufferSource(), hp = a.createBiquadFilter(), g = a.createGain(); n.buffer = this.noise; hp.type = 'highpass'; hp.frequency.value = 5200;
+      g.gain.setValueAtTime(.32, T + t); g.gain.exponentialRampToValueAtTime(.001, T + t + d); n.connect(hp); hp.connect(g); g.connect(out); n.start(T + t); n.stop(T + t + d);
+    };
+    // [aika, kesto, soinnun sävelet]: C, F, G ja loppusointu C
+    const score = [[0, .15, 67], [.17, .15, 67], [.34, .15, 67], [.51, .5, 60, 64, 67, 72], [1.05, .3, 60, 65, 69, 72], [1.38, .3, 62, 67, 71, 74], [1.71, .62, 64, 67, 72, 76],
+      [2.4, .15, 72], [2.57, .15, 72], [2.74, .15, 74], [2.91, .34, 65, 69, 72, 77], [3.28, .34, 67, 71, 74, 79], [3.65, 2.1, 60, 67, 72, 76, 79, 84]];
+    for (const [t, d, ...ms] of score) { ms.forEach(m => horn(m, t, d, ms.length > 1 ? .13 : .24)); if (ms.length > 1) { horn(ms[0] - 12, t, d, .16); drum(t, .8); } }
+    for (let i = 0; i < 9; i++) drum(3.02 + i * .07, .25 + i * .05);
+    cymbal(.51, 1); cymbal(1.71, 1.1); cymbal(3.65, 2);
+  },
+  hush() {
+    if (!this.party) return;
+    const g = this.party, t = this.ac.currentTime; this.party = null;
+    g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .04); setTimeout(() => g.disconnect(), 400);
   },
   win() {
     if (!this.ac || !this.on) return;
@@ -547,7 +603,7 @@ function play() {
   $('garage').hidden = true; $('garage').classList.remove('leaving'); $('game').hidden = false;
   running = true; resize(); newGame(); last = performance.now(); requestAnimationFrame(frame);
 }
-function garage() { running = false; Sound.drive(0); $('game').hidden = true; $('garage').hidden = false; }
+function garage() { running = false; party = 0; Sound.hush(); Sound.drive(0); $('game').hidden = true; $('garage').hidden = false; }
 $('go').onclick = () => {
   if ($('garage').classList.contains('leaving')) return;
   Sound.start(); $('garage').classList.add('leaving'); setTimeout(play, 850);
@@ -557,7 +613,7 @@ $('again').onclick = newGame;
 $('arena').onclick = () => { setArena(arena === 'halli' ? 'halko' : 'halli'); resize(); newGame(); };
 $('sound').onclick = () => {
   Sound.on = !Sound.on; $('sound').setAttribute('aria-pressed', Sound.on); $('sound').textContent = Sound.on ? 'Ääni: päällä' : 'Ääni: pois';
-  if (Sound.on) Sound.start();
+  if (Sound.on) Sound.start(); else Sound.hush();
 };
 if (matchMedia('(hover: hover) and (pointer: fine)').matches) $('hint').innerHTML = 'Vedä hiirellä, niin zamboni ajaa perässä.<br>Tai aja nuolilla: ↑ kaasu, ↓ jarru, ← → käännä.';
 applyPick(); setArena('halli');
