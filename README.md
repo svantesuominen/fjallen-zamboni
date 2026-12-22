@@ -12,6 +12,6 @@ Pieni selainpeli pädille: valitse zambonin väri ja renkaat, ja putsaa luminen 
 
 Aikaennätys säilyy selainistunnon ajan (`sessionStorage`).
 
-Ei asennusta eikä riippuvuuksia. Tietokoneella voi ajaa myös nuolinäppäimillä.
+Ei asennusta eikä riippuvuuksia. Tietokoneella voi ajaa myös nuolinäppäimillä: ylös kaasu, alas jarru, vasen ja oikea kääntävät.
 
-Asennusohjeen saa auki suoraan lisäämällä osoitteen perään `#asenna`. Kun muutat tiedostoja, kasvata versionumeroa (`v=6`) tiedostoissa `index.html` ja `sw.js`.
+Asennusohjeen saa auki suoraan lisäämällä osoitteen perään `#asenna`. Kun muutat tiedostoja, kasvata versionumeroa (`v=7`) tiedostoissa `index.html` ja `sw.js`.

@@ -231,6 +231,7 @@ function paintArena() {
 let z, grid, total, cleaned, tool, target = null, pointer = null, running = false, finished = false, melt = 0;
 let bits = [], trail = [], trackDist = 0, clock = 0, driven = 0, last = 0;
 const keys = {};
+let driving = false;                       // viimeksi ohjattu näppäimillä
 
 function setArena(name) {
   arena = name; ({ w: W, h: H, r: R, goal: GOAL } = ARENAS[name]);
@@ -241,7 +242,7 @@ function setArena(name) {
 }
 
 function newGame() {
-  z = { x: 340, y: H - INSET, a: 0, s: 0, vx: 0, vy: 0, wob: 0, kx: 0, ky: 0 };
+  z = { x: 340, y: H - INSET, a: 0, s: 0, vx: 0, vy: 0, wob: 0, kx: 0, ky: 0, steer: 0 };
   grid = new Uint8Array(GW * GH); total = cleaned = 0;
   for (let i = 0; i < grid.length; i++) {
     const p = { x: (i % GW + .5) * CELL, y: (Math.floor(i / GW) + .5) * CELL }, q = inside(p, 14);
@@ -273,9 +274,8 @@ const at = (fx, fy) => ({ x: z.x + Math.cos(z.a) * fx - Math.sin(z.a) * fy, y: z
 
 function step(dt) {
   const t = TYRES[pick.tyre];
-  let goal = target;
-  const kx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), ky = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
-  if (!goal && (kx || ky)) goal = view.tall ? { x: z.x + ky * 300, y: z.y - kx * 300 } : { x: z.x + kx * 300, y: z.y + ky * 300 };
+  const goal = target;                      // sormi ohittaa näppäimet
+  let slow = t.brake;
   let want = 0;
   if (goal && !finished) {
     const gx = goal.x - z.x, gy = goal.y - z.y, d = Math.hypot(gx, gy) - 76;   // nokka pysyy sormen takana
@@ -285,7 +285,16 @@ function step(dt) {
       z.a += clamp(diff * 6, -t.turn, t.turn) * (.3 + .7 * Math.min(1, z.s / 220)) * dt;
     }
   }
-  z.s += (want - z.s) * (1 - Math.exp(-(want > z.s ? t.acc : t.brake) * dt));
+  const drive = !goal && driving && !finished;
+  const wheel = drive ? (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0) : 0;
+  z.steer += (wheel - z.steer) * (1 - Math.exp(-9 * dt));
+  if (drive) {                              // nuolet: ylös kaasu, alas jarru, sivuille kääntö
+    if (keys.ArrowDown) want = 0;
+    else if (keys.ArrowUp) want = t.speed;
+    else slow = t.brake * .25;              // ilman kaasua zamboni rullaa
+    if (keys.ArrowUp || z.s > 5) z.a += z.steer * t.turn * .65 * (.25 + .75 * Math.min(1, z.s / 220)) * dt;
+  }
+  z.s += (want - z.s) * (1 - Math.exp(-(want > z.s ? t.acc : slow) * dt));
   if (z.s < 1) z.s = 0;
   const g = 1 - Math.exp(-t.grip * dt);
   z.vx += (Math.cos(z.a) * z.s - z.vx) * g; z.vy += (Math.sin(z.a) * z.s - z.vy) * g;
@@ -517,7 +526,7 @@ const Sound = {
 /* ---------- Ohjaus ---------- */
 cv.addEventListener('pointerdown', e => {
   if (pointer !== null) return;             // vain ensimmäinen sormi ohjaa
-  pointer = e.pointerId; target = toWorld(e.clientX, e.clientY);
+  driving = false; pointer = e.pointerId; target = toWorld(e.clientX, e.clientY);
   try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
   Sound.start();
 });
@@ -525,7 +534,7 @@ cv.addEventListener('pointermove', e => { if (e.pointerId === pointer) target = 
 const release = e => { if (e.pointerId === pointer) pointer = target = null; };
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, release);
 for (const n of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
-addEventListener('keydown', e => { if (running && e.key.startsWith('Arrow')) { keys[e.key] = true; e.preventDefault(); } });
+addEventListener('keydown', e => { if (running && e.key.startsWith('Arrow')) { keys[e.key] = driving = true; e.preventDefault(); } });
 addEventListener('keyup', e => { keys[e.key] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 addEventListener('resize', () => { if (running) { pointer = target = null; resize(); } });
@@ -550,4 +559,5 @@ $('sound').onclick = () => {
   Sound.on = !Sound.on; $('sound').setAttribute('aria-pressed', Sound.on); $('sound').textContent = Sound.on ? 'Ääni: päällä' : 'Ääni: pois';
   if (Sound.on) Sound.start();
 };
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) $('hint').innerHTML = 'Vedä hiirellä, niin zamboni ajaa perässä.<br>Tai aja nuolilla: ↑ kaasu, ↓ jarru, ← → käännä.';
 applyPick(); setArena('halli');
