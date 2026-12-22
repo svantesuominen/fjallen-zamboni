@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Fjallen Zamboni-hommat</title>
+<meta name="description" content="Valitse zamboni ja putsaa kaukalon jää.">
+<meta name="theme-color" content="#13293f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zamboni">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="garage" class="screen">
+  <section class="stage">
+    <div class="wall"><h1>Fjallen <span>Zamboni-hommat</span></h1></div>
+    <svg id="side" viewBox="0 0 960 560" role="img" aria-label="Valittu zamboni sivulta">
+      <g id="reflection" transform="translate(0 968) scale(1 -1)" opacity=".16"><use href="#zam"/></g>
+      <g id="zam">
+        <!-- jäänhoitolaite perässä -->
+        <path d="M690 392h130l22 22-14 20H700z" fill="#dfe3e0" stroke="#8c979d" stroke-width="3"/>
+        <path d="M676 470l62-56h166l26 52v16H690z" fill="#aab4b9" stroke="#74828a" stroke-width="3"/>
+        <path d="M744 424h152l12 24H722z" fill="#c9d1d4"/>
+        <!-- harja -->
+        <path d="M352 392l66 44" stroke="#5a656c" stroke-width="12" stroke-linecap="round"/>
+        <path d="M388 452l64-30 14 26-58 28z" fill="#2f86cf"/>
+        <!-- runko -->
+        <path d="M52 268H842v62l-84 74H52z" class="c-body"/>
+        <path d="M52 380h720l-16 24H52z" class="c-dark"/>
+        <path d="M322 292v96" class="s-dark" stroke-width="4"/>
+        <rect x="112" y="300" width="132" height="62" rx="6" class="c-dark"/>
+        <path d="M122 314h112M122 326h112M122 338h112M122 350h112" stroke="#fff" stroke-opacity=".35" stroke-width="3"/>
+        <!-- lumisäiliö -->
+        <path d="M30 280l24-128q4-16 22-18L604 96v196z" fill="#f6f5f0" stroke="#cfd2cf" stroke-width="3"/>
+        <path d="M54 152q4-16 22-18L604 96v34L160 166q-20 2-32 18l-60 94H30z" class="c-light"/>
+        <text x="372" y="244" text-anchor="middle" class="tanktext">FJALLEN</text>
+        <!-- ohjaamo -->
+        <path d="M600 96h92v174h70v60H600z" class="c-body"/>
+        <path d="M600 96h18v234h-18z" class="c-dark"/>
+        <rect x="640" y="122" width="38" height="26" rx="4" fill="#fff" opacity=".85"/>
+        <path d="M692 280h72v44h-72z" fill="#4d585f"/>
+        <!-- kuski -->
+        <path d="M770 262q-8-78 32-82 42 0 42 82z" fill="#1c3f63"/>
+        <path d="M790 206q-34 26-70 4" stroke="#1c3f63" stroke-width="20" stroke-linecap="round" fill="none"/>
+        <circle cx="719" cy="208" r="11" fill="#26313a"/>
+        <circle cx="800" cy="150" r="30" fill="#f0c5a0"/>
+        <circle cx="784" cy="150" r="4" fill="#26313a"/>
+        <path d="M777 164q8 8 17 3" stroke="#26313a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M768 140q0-36 34-36 32 0 32 40z" fill="#ffd23f"/>
+        <rect x="764" y="133" width="74" height="14" rx="7" fill="#fff"/>
+        <circle cx="804" cy="98" r="12" fill="#fff"/>
+        <!-- penkki ja ratti -->
+        <path d="M752 256h90l10-92q18-4 18 14l-6 88q-2 14-18 14h-94z" fill="#26313a"/>
+        <path d="M712 172l12 66" stroke="#26313a" stroke-width="9" stroke-linecap="round"/>
+        <path d="M692 214l24-6" stroke="#26313a" stroke-width="8"/>
+        <!-- puskuri ja valo -->
+        <rect x="22" y="380" width="40" height="22" rx="9" fill="#fff" stroke="#b9c0c2" stroke-width="3"/>
+        <rect x="48" y="300" width="22" height="34" rx="5" fill="#ffe9a3" stroke="#fff" stroke-width="4"/>
+        <!-- pyörät -->
+        <path d="M112 404a80 80 0 0 1 160 0zM510 404a80 80 0 0 1 160 0z" fill="#17222c"/>
+        <g transform="translate(192 410)"><g class="wheel"></g></g>
+        <g transform="translate(590 410)"><g class="wheel"></g></g>
+      </g>
+    </svg>
+  </section>
+  <section class="controls">
+    <fieldset><legend>Zambonin väri</legend><div id="colors" class="swatches"></div></fieldset>
+    <fieldset><legend>Renkaat</legend><div id="tyres" class="tyres"></div></fieldset>
+    <button id="go" class="primary">Jäälle!</button>
+  </section>
+</main>
+
+<main id="game" class="screen" hidden>
+  <canvas id="rink" aria-label="Kaukalo ylhäältä kuvattuna"></canvas>
+  <header class="hud">
+    <button id="back">Talliin</button>
+    <div class="meter"><div class="bar"><i id="fill"></i></div><output id="pct">0 %</output></div>
+    <button id="sound" aria-pressed="true">Ääni: päällä</button>
+  </header>
+  <p id="hint">Vedä sormella jäällä. Zamboni ajaa sormen perässä.</p>
+  <div id="done" hidden>
+    <div class="card" role="dialog" aria-labelledby="doneTitle">
+      <h2 id="doneTitle">Jää on valmis!</h2>
+      <p id="time"></p>
+      <button id="again" class="primary">Lisää lunta!</button>
+      <button id="change">Vaihda zambonia</button>
+    </div>
+  </div>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
