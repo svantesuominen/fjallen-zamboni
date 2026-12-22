@@ -13,11 +13,17 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
 <main id="garage" class="screen">
+  <aside id="offer" hidden>
+    <img src="icon-192.png" alt="" width="52" height="52">
+    <p><b>Asenna peli laitteellesi</b><br>Saat oman kuvakkeen ja koko ruudun, ja peli toimii ilman nettiä.</p>
+    <button id="offerYes">Asenna</button>
+    <button id="offerNo">Ei nyt</button>
+  </aside>
   <section class="stage">
     <div class="wall"><h1>Fjallen <span>Zamboni-hommat</span></h1></div>
     <svg id="side" viewBox="0 0 960 560" role="img" aria-label="Valittu zamboni sivulta">
@@ -72,7 +78,10 @@
   <section class="controls">
     <fieldset><legend>Zambonin väri</legend><div id="colors" class="swatches"></div></fieldset>
     <fieldset><legend>Renkaat</legend><div id="tyres" class="tyres"></div></fieldset>
-    <button id="go" class="primary">Jäälle!</button>
+    <div class="start">
+      <button id="go" class="primary">Jäälle!</button>
+      <button id="install" hidden>Asenna peli</button>
+    </div>
   </section>
 </main>
 
@@ -85,7 +94,7 @@
     <button id="sound" aria-pressed="true">Ääni: päällä</button>
   </header>
   <p id="hint">Vedä sormella jäällä. Zamboni ajaa sormen perässä.</p>
-  <div id="done" hidden>
+  <div id="done" class="overlay" hidden>
     <div class="card" role="dialog" aria-labelledby="doneTitle">
       <h2 id="doneTitle">Jää on valmis!</h2>
       <p id="time"></p>
@@ -95,6 +104,14 @@
     </div>
   </div>
 </main>
-<script src="game.js?v=2"></script>
+<div id="guide" class="overlay" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <h2 id="guideTitle">Asenna peli</h2>
+    <ol id="steps"></ol>
+    <button id="guideClose" class="primary">Selvä!</button>
+  </div>
+</div>
+<script src="game.js?v=3"></script>
+<script src="pwa.js?v=3"></script>
 </body>
 </html>
