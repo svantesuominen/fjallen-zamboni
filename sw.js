@@ -1,7 +1,7 @@
 'use strict';
 // Verkko ensin, jotta uusi versio näkyy heti. Ilman nettiä peli tulee välimuistista.
-const CACHE = 'fjallen-zamboni-v4';
-const FILES = ['./', 'style.css?v=4', 'halko.js?v=4', 'game.js?v=4', 'pwa.js?v=4', 'logo.png', 'icon.svg', 'icon.png', 'icon-192.png', 'icon-maskable.png', 'manifest.json'];
+const CACHE = 'fjallen-zamboni-v5';
+const FILES = ['./', 'style.css?v=5', 'halko.js?v=5', 'game.js?v=5', 'pwa.js?v=5', 'logo.png', 'pond-hockey.png', 'icon.svg', 'icon.png', 'icon-192.png', 'icon-maskable.png', 'manifest.json'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

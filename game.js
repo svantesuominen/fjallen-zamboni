@@ -102,6 +102,9 @@ function inside(p, m) {
 const logo = new Image();
 logo.onload = () => { if (!running) paintIce(); };
 logo.src = 'logo.png';
+const pond = new Image();                 // Save Pond Hockey, Halkolaiturin jäälle
+pond.onload = logo.onload;
+pond.src = 'pond-hockey.png';
 
 function paintIce() {
   const m = marks.getContext('2d'); m.clearRect(0, 0, W, H); paintMarks(m);
@@ -135,7 +138,12 @@ function paintLogo(c, fill, edge) {
 
 /* Viivat ja maalaukset omana kerroksenaan: täydet värit jäässä, haaleana lumen läpi */
 function paintMarks(c) {
-  if (arena === 'halko') { paintLogo(c, 'rgba(236,243,248,.72)'); return; }   // luonnonjäällä ei ole viivoja
+  if (arena === 'halko') {               // luonnonjäällä ei ole viivoja, vain logo suorassa
+    const q = 150;                          // kuvan ympyrän säde on 240 / 512
+    c.fillStyle = 'rgba(244,248,251,.88)'; c.beginPath(); c.arc(W / 2, H / 2, q, 0, TAU); c.fill();
+    if (pond.complete && pond.naturalWidth) { const d = q * 512 / 240; c.imageSmoothingQuality = 'high'; c.drawImage(pond, W / 2 - d / 2, H / 2 - d / 2, d, d); }
+    return;
+  }
   const line = (x, w, col) => { c.fillStyle = col; c.fillRect(x - w / 2, 0, w, H); };
   const ring = (x, y, r, col) => { c.strokeStyle = col; c.lineWidth = 6; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); };
   const dot = (x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };

@@ -1,6 +1,6 @@
 'use strict';
 /* Halkolaituri, Helsinki. Katsotaan länteen: ylhäällä Pohjoisranta, alhaalla laituri ja purjelaivat,
-   vasemmalla (etelässä) laiturin tyvi ja autot, oikealla (pohjoisessa) avoin jää. y = 0 on jään yläreuna. */
+   vasemmalla (etelässä) laiturin tyvi, oikealla (pohjoisessa) avoin jää. y = 0 on jään yläreuna. */
 const HALKO = { top: 345, bottom: 250, side: 60 };
 
 function paintHalko(c, X0, Y0, X1, Y1, W, H, R) {
@@ -152,20 +152,12 @@ function paintHalko(c, X0, Y0, X1, Y1, W, H, R) {
   boat(1334, 214, '#f3f5f5', { cab: .36, h: 24, rail: '#8b96a0', n: 5, extra: (x, y, w) => { box(x + w * .2, y - 34, w * .55, 14, '#f3f5f5'); rows(x + w * .22, y - 32, w * .5, 9, 3, 1, 7, 6, { lit: .2 }); box(x - 14, y - 3, 13, 12, '#e2662f'); disc(x + w + 9, y - 7, 5, '#e2662f'); disc(x + w + 9, y - 7, 2.4, '#fff'); c.fillStyle = '#33404f'; c.font = '700 9px system-ui'; c.textAlign = 'center'; c.fillText('GULLKRONAN', x + w * .5, y + 13); } });
   for (let x = 780; x < X1; x += 78) { box(x, -52, 6, 40, '#262b32'); box(x - 1, -55, 8, 5, SNOW); }
 
-  /* ---- Etelä: laiturin tyvi, autot ja ruskea railo ---- */
+  /* ---- Etelä: laiturin tyvi ja ruskea railo ---- */
   box(X0, 30, -78 - X0, Y1 - 30, '#e4eaf3'); box(-92, 30, 14, Y1 - 30, '#8d8078'); box(-78, 30, 16, Y1 - 30, '#8c7f68');
   for (let y = 40; y < Y1; y += 34) box(-92, y, 14, 1.5, 'rgba(50,40,40,.4)');
-  const topCar = (x, y, a, L, B2, col, pickup) => {
-    c.save(); c.translate(x, y); c.rotate(a);
-    const r = (q, w, e, t, rad, f) => { c.fillStyle = f; rr(c, q, w, e, t, rad); c.fill(); };
-    r(-L / 2 + 5, -B2 / 2 + 7, L, B2, 10, 'rgba(60,80,110,.35)');
-    for (const s of [-.32, .3]) for (const q of [-1, 1]) r(L * s - 9, q * B2 / 2 - 4, 18, 8, 3, '#1b232c');
-    r(-L / 2, -B2 / 2, L, B2, 10, col);
-    if (pickup) { r(-L / 2 + 6, -B2 / 2 + 6, L * .4, B2 - 12, 3, '#dfe6ee'); r(-L * .06, -B2 / 2 + 4, L * .28, B2 - 8, 6, '#1b232c'); r(-L * .02, -B2 / 2 + 7, L * .16, B2 - 14, 4, col); }
-    else { r(-L * .3, -B2 / 2 + 4, L * .56, B2 - 8, 8, '#243140'); r(-L * .2, -B2 / 2 + 6, L * .32, B2 - 12, 6, SNOW); }
-    disc(L / 2 - 4, -B2 / 2 + 8, 3, LIT); disc(L / 2 - 4, B2 / 2 - 8, 3, LIT); c.restore();
-  };
-  topCar(-190, 150, .06, 150, 64, '#2a3138', true); topCar(-200, 262, -.05, 122, 58, '#f4f6f7'); topCar(-190, 366, .04, 112, 54, '#86a9d6'); topCar(-205, 640, -.04, 120, 56, '#6b5f57');
+  // lumikasoja ja jalanjälkiä
+  for (const [x, y, k] of [[-215, 150, 1.2], [-150, 240, .7], [-230, 690, 1]]) { oval(x + 8, y + 14, 62 * k, 22 * k, 'rgba(120,142,175,.4)'); oval(x, y, 60 * k, 26 * k, '#f4f8fc'); oval(x - 14 * k, y - 8 * k, 34 * k, 13 * k, '#fff'); }
+  for (let i = 0; i < 14; i++) oval(-160 + (i % 2) * 11 - i * 3, 290 + i * 13, 4, 6, 'rgba(110,130,160,.45)');
   // ylösalaisin käännetty punainen vene
   c.save(); c.translate(-178, 500); c.rotate(-.12); oval(6, 9, 92, 26, 'rgba(60,80,110,.35)'); oval(0, 0, 92, 25, '#b9322c'); oval(0, -3, 84, 17, '#d5453a'); line(-88, -3, 88, -3, '#8f221e', 3); oval(-20, -9, 40, 6, SNOW); c.restore();
 
@@ -178,7 +170,6 @@ function paintHalko(c, X0, Y0, X1, Y1, W, H, R) {
   for (let x = Math.floor(X0 / 40) * 40; x < pierX; x += 40) box(x, pierY, 1.5, 14, 'rgba(50,40,40,.45)');
   for (let i = 0; i < 26; i++) { const x = rand(X0, pierX - 60), y = rand(pierY + 24, pierB - 20); oval(x, y, rand(20, 54), rand(5, 12), 'rgba(166,118,108,.5)'); }
   for (let x = 60; x < pierX; x += 270) { oval(x + 2, pierY + 22, 9, 5, 'rgba(60,80,110,.4)'); box(x - 7, pierY + 5, 14, 15, '#e0a126'); oval(x, pierY + 5, 8, 4, SNOW); }
-  topCar(420, pierY + 160, 0, 120, 56, '#4d7fae'); topCar(1180, pierY + 158, Math.PI, 120, 56, '#b8322f');
   box(700, pierY + 118, 150, 66, '#39444f'); box(694, pierY + 110, 162, 60, SNOW);
 
   /* ---- Purjelaivat. Paikallinen x: perä 0, keula L ---- */
@@ -222,7 +213,7 @@ function paintHalko(c, X0, Y0, X1, Y1, W, H, R) {
     o.masts.forEach((q, i) => { const x = q * L, [tx, ty] = tips[i]; poly([[x - 6, y0], [x + 6, y0], [tx + 2, ty], [tx - 2, ty]], o.mast); line(x - 3, y0 + 4, tx - 1, ty, 'rgba(255,255,255,.45)', 1.6); disc(x, y0, 7, o.mast); const t = .62, sx = x + (tx - x) * t, sy = y0 + lean * t; line(sx - 15, sy, sx + 15, sy, o.mast, 3); disc(tx, ty, 3, o.tip); });
     c.restore();
     if (o.name) {
-      const [nx, nw] = o.name.at; c.save(); c.translate(o.x + nx, o.y + 8);
+      const [nx, nw] = o.name.at; c.save(); c.translate(o.x, o.y); if (o.rot) c.rotate(o.rot); c.translate(nx, 8);
       c.fillStyle = o.name.bg; rr(c, 0, 0, nw, 27, 7); c.fill(); c.strokeStyle = o.name.edge; c.lineWidth = 2; c.stroke();
       c.fillStyle = o.name.ink; c.font = '700 21px Georgia, "Times New Roman", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.name.text, nw / 2, 14.5, nw - 14); c.restore(); c.textBaseline = 'alphabetic';
     }
@@ -240,12 +231,16 @@ function paintHalko(c, X0, Y0, X1, Y1, W, H, R) {
     bands: [[.42, '#171b20'], [.58, '#e6eaf0'], [.9, '#b06a32'], [1, '#f3f5f5']],
     house: [(L, y) => { poly([[34, y - 22], [48, y - 36], [112, y - 36], [128, y - 20], [128, y + 22], [112, y + 34], [48, y + 34], [34, y + 22]], '#8a5430'); for (const q of [46, 64, 82, 100]) box(q, y - 33, 13, 10, '#b9d3df'); poly([[40, y - 18], [52, y - 23], [110, y - 23], [122, y - 16], [122, y + 18], [108, y + 28], [52, y + 28], [40, y + 18]], '#c9a06c'); oval(80, y + 3, 32, 18, SNOW); }, (L, y) => ring(18, y - 14), (L, y) => cabin(L * .38, y - 22, 80, 42, '#eef1f2', '#b98a56'), (L, y) => box(L * .64, y - 14, 60, 28, '#6d4526')],
     name: { text: 'VALBORG · HELSINKI', at: [-250, 236], bg: '#f6f4ec', edge: '#3a3027', ink: '#2a2622' } });
-  // Kuunari Kathrina laiturin pohjoispäässä
-  ship({ x: 1702, y: pierB + 60, rot: -Math.PI / 2, L: 420, D: 84, sprit: 70, lean: 120, boom: -30, masts: [.36, .7], mast: '#8a5a34', tip: '#d9ccb0', spar: '#8a5a34', rail: '#e8dcc2', deck: '#9a6c40',
-    bands: [[.6, '#2a2320'], [1, '#8b5a30']], house: [(L, y) => cabin(50, y - 20, 70, 38, '#a87443', '#c9a06c'), (L, y) => box(L * .5, y - 12, 44, 24, '#5f4128')] });
-  // laiturin itäpuolen laiva näkyy vain, kun päti on pystyssä
-  if (Y1 > pierB + 60) ship({ x: 330, y: pierB + 34, L: 600, D: 92, sprit: 90, lean: 126, boom: -40, masts: [.32, .56, .8], mast: '#8a5a34', tip: '#f3f5f5', spar: '#8a5a34', rail: '#e8dcc2', deck: '#a87443',
-    bands: [[.5, '#3a2a20'], [.8, '#9a6232'], [1, '#e8dcc2']], house: [(L, y) => cabin(48, y - 24, 84, 44, '#a87443', '#c9a06c'), (L, y) => cabin(L * .4, y - 18, 64, 34, '#eef1f2', '#b98a56'), (L, y) => box(L * .64, y - 13, 54, 26, '#5f4128')] });
+  // Anny von Hamburg: valkoinen runko, kolme mastoa. Pystyasennossa laiturin itäpuolella, muuten pohjoispäässä.
+  const anny = { L: 520, D: 92, sprit: 84, lean: 126, boom: -36, masts: [.3, .55, .8], mast: '#a8683a', tip: '#f3f5f5', spar: '#a8683a', rail: '#a8683a', deck: '#b98a56',
+    bands: [[.22, '#2b3440'], [.8, '#fbfcfc'], [.88, '#c8a24a'], [1, '#fbfcfc']], house: [(L, y) => cabin(44, y - 22, 84, 42, '#a87443', '#c9a06c'), (L, y) => cabin(L * .4, y - 18, 58, 34, '#a87443', '#c9a06c'), (L, y) => box(L * .64, y - 13, 48, 26, '#5f4128'), (L, y) => wheel(26, y)],
+    name: { text: 'ANNY VON HAMBURG', at: [46, 224], bg: '#fbfcfc', edge: '#a8683a', ink: '#1c3f63' } };
+  if (Y1 > pierB + 60) {
+    ship({ ...anny, x: 330, y: pierB + 34, L: 600 });
+    // Kuunari Kathrina laiturin pohjoispäässä
+    ship({ x: 1702, y: pierB + 60, rot: -Math.PI / 2, L: 420, D: 84, sprit: 70, lean: 120, boom: -30, masts: [.36, .7], mast: '#8a5a34', tip: '#d9ccb0', spar: '#8a5a34', rail: '#e8dcc2', deck: '#9a6c40',
+      bands: [[.6, '#2a2320'], [1, '#8b5a30']], house: [(L, y) => cabin(50, y - 20, 70, 38, '#a87443', '#c9a06c'), (L, y) => box(L * .5, y - 12, 44, 24, '#5f4128')] });
+  } else ship({ ...anny, x: 1706, y: Math.min(Y1 - 14, pierB - 60), rot: -Math.PI / 2 });
   // kiinnitysköydet
   c.strokeStyle = '#2a2622'; c.lineWidth = 2.5; for (const [a, b] of [[70, 110], [640, 600], [980, 1140], [1540, 1410]]) { c.beginPath(); c.moveTo(a, H + 150); c.quadraticCurveTo((a + b) / 2, pierY + 26, b, pierY + 10); c.stroke(); }
 
